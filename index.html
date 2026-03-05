@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Minecraft Flappy Steve</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+margin:0;
+text-align:center;
+font-family:'Press Start 2P', cursive;
+background:#87CEEB;
+overflow:hidden;
+}
+
+#menu{
+margin-top:120px;
+}
+
+button{
+padding:12px 25px;
+font-size:16px;
+cursor:pointer;
+background:#4CAF50;
+border:none;
+color:white;
+margin:10px;
+}
+
+canvas{
+background:#87CEEB;
+display:none;
+margin:auto;
+border:4px solid black;
+width:90vw;
+height:70vh;
+}
+
+#countdown{
+position:absolute;
+top:40%;
+width:100%;
+font-size:50px;
+display:none;
+}
+
+#gameover{
+position:absolute;
+top:35%;
+width:100%;
+display:none;
+color:#00ffea;
+}
+
+#gameover h2{
+font-size:28px;
+color:#ff2e63;
+}
+
+#gameover p{
+font-size:14px;
+color:#ffffff;
+}
+
+#yt{
+position:fixed;
+bottom:10px;
+width:100%;
+font-size:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="menu">
+<h1>Minecraft Flappy Steve</h1>
+<button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="countdown"></div>
+
+<div id="gameover">
+<h2>GAME OVER</h2>
+<p>Practice karo bro phir high score lao ya Brobot gaming ka video dekho</p>
+<button onclick="retryGame()">Retry</button>
+<button onclick="exitGame()">Exit</button>
+</div>
+
+<canvas id="game"></canvas>
+
+<div id="yt">
+<a href="https://youtube.com/channel/UCoQwpbf5pD9DMqHKSoQ6cNA" target="_blank">
+Brobot Gaming YouTube Channel
+</a>
+</div>
+
+<script>
+
+let canvas=document.getElementById("game");
+let ctx=canvas.getContext("2d");
+
+function resizeCanvas(){
+canvas.width=window.innerWidth*0.9;
+canvas.height=window.innerHeight*0.7;
+}
+
+resizeCanvas();
+window.addEventListener("resize",resizeCanvas);
+
+let steveY;
+let velocity;
+
+let gravity=0.15;
+
+let pipes=[];
+let gameRunning=false;
+
+let score=0;
+
+let pipeTimer=0;
+let pipeDelay=130;
+
+function resetGame(){
+steveY=200;
+velocity=0;
+pipes=[];
+score=0;
+pipeTimer=0;
+}
+
+function startGame(){
+document.getElementById("menu").style.display="none";
+canvas.style.display="block";
+resetGame();
+countdownStart();
+}
+
+function countdownStart(){
+
+let cd=document.getElementById("countdown");
+cd.style.display="block";
+
+let count=3;
+cd.innerHTML=count;
+
+let timer=setInterval(function(){
+
+count--;
+
+if(count>0){
+cd.innerHTML=count;
+}
+else if(count==0){
+cd.innerHTML="GO!";
+}
+else{
+clearInterval(timer);
+cd.style.display="none";
+gameRunning=true;
+requestAnimationFrame(update);
+}
+
+},1000);
+
+}
+
+document.addEventListener("keydown",jump);
+canvas.addEventListener("click",jump);
+canvas.addEventListener("touchstart",jump);
+
+function jump(){
+
+if(gameRunning){
+velocity=-4.2;   // jump power reduced ~40%
+}
+
+}
+
+function spawnPipe(){
+
+let gap=210;
+
+let minTop=80;
+let maxTop=canvas.height-gap-80;
+
+let top=Math.random()*(maxTop-minTop)+minTop;
+
+pipes.push({
+x:canvas.width,
+top:top,
+bottom:top+gap,
+passed:false
+});
+
+}
+
+function update(){
+
+if(!gameRunning) return;
+
+velocity+=gravity;
+steveY+=velocity;
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle="#1e90ff";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle="#00FFFF";
+ctx.fillRect(canvas.width/2-20,steveY,40,30);
+
+pipeTimer++;
+
+if(pipeTimer>pipeDelay){
+spawnPipe();
+pipeTimer=0;
+}
+
+ctx.fillStyle="#2b0033";
+
+for(let i=0;i<pipes.length;i++){
+
+let p=pipes[i];
+
+p.x-=2.5;
+
+ctx.fillRect(p.x,0,50,p.top);
+ctx.fillRect(p.x,p.bottom,50,canvas.height);
+
+if(canvas.width/2+20>p.x && canvas.width/2-20<p.x+50){
+
+if(steveY<p.top || steveY+30>p.bottom){
+gameOver();
+}
+
+}
+
+if(p.x+50 < canvas.width/2 && !p.passed){
+
+score++;
+p.passed=true;
+
+}
+
+}
+
+pipes=pipes.filter(p=>p.x>-60);
+
+if(steveY>canvas.height){
+gameOver();
+}
+
+ctx.fillStyle="white";
+ctx.font="16px 'Press Start 2P'";
+ctx.fillText("Score: "+score,20,40);
+
+requestAnimationFrame(update);
+
+}
+
+function gameOver(){
+gameRunning=false;
+document.getElementById("gameover").style.display="block";
+}
+
+function retryGame(){
+document.getElementById("gameover").style.display="none";
+resetGame();
+countdownStart();
+}
+
+function exitGame(){
+document.getElementById("gameover").style.display="none";
+canvas.style.display="none";
+document.getElementById("menu").style.display="block";
+}
+
+</script>
+
+</body>
+</html>
